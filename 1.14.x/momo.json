@@ -1,6 +1,6 @@
 {
   "log": {
-    "level": "fatal",
+    "level": "warn",
     "timestamp": true
   },
   "dns": {
@@ -20,8 +20,8 @@
         }
       },
       {
-        "type": "quic",
-        "tag": "alidns-quic",
+        "type": "https",
+        "tag": "alidns-doh",
         "detour": "DIRECT",
         "domain_resolver": "hosts_fix",
         "server": "dns.alidns.com"
@@ -37,6 +37,11 @@
         "detour": "📦 sing-box",
         "domain_resolver": "hosts_fix",
         "server": "dns.google"
+      },
+      {
+        "type": "tailscale",
+        "tag": "ts-dns",
+        "endpoint": "ts-ep"
       }
     ],
     "rules": [
@@ -50,39 +55,53 @@
       },
       {
         "rule_set": [
-          "Ads",
           "geosite-category-ads-all",
           "geosite_adguard",
           "httpDNS",
-          "DNSreject"
+          "anti_fraud"
         ],
         "action": "reject"
       },
       {
-        "rule_set": "private",
-        "server": "alidns-quic"
+        "domain": [
+          "beacon.qq.com",
+          "abyss.cyapi.cn",
+          "ad.cyapi.cn",
+          "gather.colorfulclouds.net"
+        ],
+        "action": "reject"
       },
       {
-        "rule_set": "cn",
-        "server": "alidns-quic"
+        "domain_suffix": "ts.net",
+        "server": "ts-dns"
       },
       {
         "rule_set": [
-          "Google",
+          "private",
+          "cn",
+          "microsoft-cn",
+          "apple-cn",
+          "games-cn",
+          "networktest",
+          "Filter"
+        ],
+        "server": "alidns-doh"
+      },
+      {
+        "rule_set": [
+          "geosite-google",
+          "geosite-youtube",
           "fcm",
           "Android",
-          "proxy",
+          "Proxy",
           "gfw",
           "ai",
           "games",
-          "networktest"
+          "telegram",
+          "instagram"
         ],
         "server": "fakeip",
         "rewrite_ttl": 300
-      },
-      {
-        "rule_set": "Filter",
-        "server": "alidns-quic"
       },
       {
         "query_type": "AAAA",
@@ -99,25 +118,19 @@
     ],
     "final": "ggdns",
     "timeout": "3s",
-    "cache_capacity": 256000,
+    "cache_capacity": 32768,
     "optimistic": {
       "enabled": true,
-      "timeout": "1h0m0s"
+      "timeout": "24h0m0s"
     }
   },
   "http_clients": [
     {
-      "tag": "default",
-      "version": 2,
-      "stream_receive_window": 0,
-      "connection_receive_window": 0
+      "tag": "default"
     },
     {
       "tag": "proxy",
-      "version": 2,
-      "detour": "📦 sing-box",
-      "stream_receive_window": 0,
-      "connection_receive_window": 0
+      "detour": "📦 sing-box"
     }
   ],
   "inbounds": [
@@ -138,7 +151,7 @@
       "tag": "tun-in",
       "interface_name": "momo",
       "address": [
-        "10.8.0.1/24",
+        "172.18.0.1/30",
         "fdfe:dcba:9876::1/126"
       ],
       "auto_route": false,
@@ -149,7 +162,7 @@
     {
       "type": "tailscale",
       "tag": "ts-ep",
-      "state_directory": "$HOME/.tailscale",
+      "state_directory": "/etc/momo/tailscale",
       "hostname": "op-momo",
       "auth_key": "",
       "accept_routes": true,
@@ -163,7 +176,7 @@
     {
       "type": "direct",
       "tag": "DIRECT",
-      "domain_resolver": "alidns-quic"
+      "domain_resolver": "alidns-doh"
     },
     {
       "type": "selector",
@@ -300,7 +313,12 @@
       "type": "selector",
       "tag": "🔒 防泄漏",
       "outbounds": [
-        "📦 sing-box"
+        "📦 sing-box",
+        "🚀 自动-测速",
+        "🛠️ self-auto",
+        "🇯🇵 JP-auto",
+        "🇺🇸 US-auto",
+        "🇸🇬 SG-auto"
       ],
       "default": "📦 sing-box",
       "interrupt_exist_connections": true
@@ -321,7 +339,6 @@
       "outbounds": [
         "📦 sing-box",
         "DIRECT",
-        "REJECT-DROP",
         "▶️ YouTube",
         "🧠 AIGC",
         "🍎 苹果",
@@ -334,10 +351,6 @@
         "ts-ep"
       ],
       "default": "📦 sing-box"
-    },
-    {
-      "type": "block",
-      "tag": "REJECT-DROP"
     }
   ],
   "route": {
@@ -357,6 +370,10 @@
           }
         ],
         "action": "hijack-dns"
+      },
+      {
+        "action": "route-options",
+        "udp_disable_domain_unmapping": true
       },
       {
         "port": [
@@ -388,7 +405,10 @@
         "method": "drop"
       },
       {
-        "ip_cidr": "100.0.0.0/10",
+        "ip_cidr": [
+          "100.64.0.0/10",
+          "fd7a:115c:a1e0::/48"
+        ],
         "outbound": "ts-ep"
       },
       {
@@ -396,8 +416,48 @@
         "outbound": "DIRECT"
       },
       {
-        "package_name_regex": "^(com\\.google\\.android\\.apps\\.(maps|docs|drive|photos)|org\\.telegram\\.messenger(\\..*)?)$",
-        "outbound": "📦 sing-box"
+        "rule_set": [
+          "geosite-category-ads-all",
+          "geosite_adguard",
+          "httpDNS"
+        ],
+        "action": "reject",
+        "method": "drop"
+      },
+      {
+        "domain": [
+          "beacon.qq.com",
+          "abyss.cyapi.cn",
+          "ad.cyapi.cn",
+          "gather.colorfulclouds.net"
+        ],
+        "action": "reject",
+        "method": "drop"
+      },
+      {
+        "rule_set": "anti_fraud",
+        "action": "reject"
+      },
+      {
+        "domain_keyword": [
+          "httpdns"
+        ],
+        "action": "reject"
+      },
+      {
+        "clash_mode": "Global",
+        "outbound": "🌐 全局"
+      },
+      {
+        "clash_mode": "Direct",
+        "outbound": "🇨🇳 国内流量"
+      },
+      {
+        "protocol": [
+          "ntp",
+          "icmp"
+        ],
+        "outbound": "DIRECT"
       },
       {
         "domain_suffix": [
@@ -427,10 +487,6 @@
           "ytimg.com",
           "googlevideo.com"
         ],
-        "outbound": "▶️ YouTube"
-      },
-      {
-        "package_name_regex": "^(com\\.google\\.android\\.youtube|app\\.revanced\\.android\\.youtube)$",
         "outbound": "▶️ YouTube"
       },
       {
@@ -489,7 +545,6 @@
       {
         "rule_set": [
           "geosite-google",
-          "Google",
           "ai",
           "fcm",
           "Android"
@@ -497,10 +552,7 @@
         "outbound": "🧠 AIGC"
       },
       {
-        "rule_set": [
-          "telegram",
-          "telegram_ip"
-        ],
+        "rule_set": "telegram",
         "outbound": "📠 电报"
       },
       {
@@ -528,6 +580,22 @@
         "outbound": "📺 流媒体"
       },
       {
+        "rule_set": [
+          "microsoft-cn",
+          "apple-cn",
+          "games-cn",
+          "networktest"
+        ],
+        "outbound": "🇨🇳 国内流量"
+      },
+      {
+        "domain_suffix": [
+          "google.cn",
+          "googleapis.cn"
+        ],
+        "outbound": "🇨🇳 国内流量"
+      },
+      {
         "rule_set": "Apple",
         "outbound": "🍎 苹果"
       },
@@ -539,48 +607,14 @@
         "rule_set": [
           "Proxy",
           "gfw",
-          "games",
-          "GlobalMedia",
-          "proxy"
+          "games"
         ],
         "outbound": "📦 sing-box"
-      },
-      {
-        "ip_cidr": "198.18.0.0/15",
-        "outbound": "📦 sing-box"
-      },
-      {
-        "ip_cidr": "fc00::/18",
-        "outbound": "📦 sing-box"
-      },
-      {
-        "clash_mode": "Global",
-        "outbound": "🌐 全局"
-      },
-      {
-        "clash_mode": "Direct",
-        "outbound": "🇨🇳 国内流量"
-      },
-      {
-        "protocol": [
-          "ntp",
-          "icmp"
-        ],
-        "outbound": "DIRECT"
-      },
-      {
-        "ip_is_private": true,
-        "outbound": "🇨🇳 国内流量"
       },
       {
         "rule_set": [
           "private",
-          "cn",
-          "cnip",
-          "microsoft-cn",
-          "apple-cn",
-          "games-cn",
-          "networktest"
+          "cn"
         ],
         "outbound": "🇨🇳 国内流量"
       },
@@ -632,22 +666,6 @@
         "outbound": "🇨🇳 国内流量"
       },
       {
-        "package_name": [
-          "com.tencent.mm",
-          "com.eg.android.AlipayGphone",
-          "com.netease.cloudmusic",
-          "com.wwwscn.yuexingbao"
-        ],
-        "outbound": "🇨🇳 国内流量"
-      },
-      {
-        "domain_suffix": [
-          "google.cn",
-          "googleapis.cn"
-        ],
-        "outbound": "🇨🇳 国内流量"
-      },
-      {
         "domain_suffix": [
           ".cn",
           ".xn--fiqs8s",
@@ -657,71 +675,26 @@
         "outbound": "🇨🇳 国内流量"
       },
       {
-        "rule_set": [
-          "Ads",
-          "geosite-category-ads-all",
-          "geosite_adguard",
-          "httpDNS",
-          "DNSreject"
+        "ip_cidr": [
+          "198.18.0.0/15",
+          "fc00::/18"
         ],
-        "action": "reject",
-        "method": "drop"
-      },
-      {
-        "domain": [
-          "beacon.qq.com",
-          "abyss.cyapi.cn",
-          "ad.cyapi.cn",
-          "gather.colorfulclouds.net"
-        ],
-        "action": "reject",
-        "method": "drop"
-      },
-      {
-        "rule_set": "anti_fraud",
-        "action": "reject"
-      },
-      {
-        "protocol": [
-          "stun",
-          "dtls"
-        ],
-        "action": "reject"
-      },
-      {
-        "type": "logical",
-        "mode": "or",
-        "rules": [
-          {
-            "network": "udp",
-            "port": [
-              3478,
-              5349,
-              5350,
-              19302,
-              10000
-            ]
-          },
-          {
-            "domain_regex": "^stun\\..+"
-          },
-          {
-            "domain_keyword": [
-              "stun",
-              "turn",
-              "httpdns"
-            ]
-          }
-        ],
-        "action": "reject"
-      },
-      {
-        "action": "route-options",
-        "udp_disable_domain_unmapping": true,
-        "udp_connect": true
+        "outbound": "📦 sing-box"
       },
       {
         "action": "resolve"
+      },
+      {
+        "rule_set": "telegram_ip",
+        "outbound": "📠 电报"
+      },
+      {
+        "ip_is_private": true,
+        "outbound": "🇨🇳 国内流量"
+      },
+      {
+        "rule_set": "cnip",
+        "outbound": "🇨🇳 国内流量"
       }
     ],
     "rule_set": [
@@ -739,6 +712,19 @@
       },
       {
         "type": "remote",
+        "tag": "httpDNS",
+        "url": "https://cdn.jsdelivr.net/gh/senshinya/singbox_ruleset@main/rule/BlockHttpDNS/BlockHttpDNS.srs",
+        "update_interval": "48h0m0s"
+      },
+      {
+        "type": "remote",
+        "tag": "anti_fraud",
+        "format": "source",
+        "url": "https://cdn.jsdelivr.net/gh/hwsaya/nothing@main/rules/FuckFZ.json",
+        "update_interval": "48h0m0s"
+      },
+      {
+        "type": "remote",
         "tag": "geosite-google",
         "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-google.srs",
         "update_interval": "48h0m0s"
@@ -751,14 +737,14 @@
       },
       {
         "type": "remote",
-        "tag": "proxy",
-        "url": "https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@sing-box-ruleset/proxy.srs",
+        "tag": "fcm",
+        "url": "https://cdn.jsdelivr.net/gh/senshinya/singbox_ruleset@main/rule/GoogleFCM/GoogleFCM.srs",
         "update_interval": "48h0m0s"
       },
       {
         "type": "remote",
-        "tag": "games",
-        "url": "https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@sing-box-ruleset/games.srs",
+        "tag": "Android",
+        "url": "https://cdn.jsdelivr.net/gh/senshinya/singbox_ruleset@main/rule/Android/Android.srs",
         "update_interval": "48h0m0s"
       },
       {
@@ -769,21 +755,62 @@
       },
       {
         "type": "remote",
+        "tag": "games",
+        "url": "https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@sing-box-ruleset/games.srs",
+        "update_interval": "48h0m0s"
+      },
+      {
+        "type": "remote",
+        "tag": "telegram",
+        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-telegram.srs",
+        "update_interval": "48h0m0s"
+      },
+      {
+        "type": "remote",
+        "tag": "telegram_ip",
+        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geoip/telegram.srs",
+        "update_interval": "48h0m0s"
+      },
+      {
+        "type": "remote",
+        "tag": "instagram",
+        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-instagram.srs",
+        "update_interval": "48h0m0s"
+      },
+      {
+        "type": "remote",
+        "tag": "Proxy",
+        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-geolocation-!cn.srs",
+        "update_interval": "48h0m0s"
+      },
+      {
+        "type": "remote",
+        "tag": "gfw",
+        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geosite/gfw.srs",
+        "update_interval": "48h0m0s"
+      },
+      {
+        "type": "remote",
+        "tag": "Apple",
+        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-apple.srs",
+        "update_interval": "48h0m0s"
+      },
+      {
+        "type": "remote",
         "tag": "private",
         "url": "https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@sing-box-ruleset/private.srs",
         "update_interval": "48h0m0s"
       },
       {
         "type": "remote",
-        "tag": "anti_fraud",
-        "format": "source",
-        "url": "https://cdn.jsdelivr.net/gh/hwsaya/nothing@main/rules/FuckFZ.json",
+        "tag": "cn",
+        "url": "https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@sing-box-ruleset/cn.srs",
         "update_interval": "48h0m0s"
       },
       {
         "type": "remote",
-        "tag": "cn",
-        "url": "https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@sing-box-ruleset/cn.srs",
+        "tag": "cnip",
+        "url": "https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@sing-box-ruleset/cnip.srs",
         "update_interval": "48h0m0s"
       },
       {
@@ -812,99 +839,15 @@
       },
       {
         "type": "remote",
-        "tag": "telegram_ip",
-        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geoip/telegram.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "Proxy",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-geolocation-!cn.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "gfw",
-        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geosite/gfw.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "cnip",
-        "url": "https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@sing-box-ruleset/cnip.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
         "tag": "Filter",
         "url": "https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@sing-box-ruleset/fakeip-filter.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "DNSreject",
-        "url": "https://cdn.jsdelivr.net/gh/senshinya/singbox_ruleset@main/rule/AdGuardSDNSFilter/AdGuardSDNSFilter.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "httpDNS",
-        "url": "https://cdn.jsdelivr.net/gh/senshinya/singbox_ruleset@main/rule/BlockHttpDNS/BlockHttpDNS.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "Ads",
-        "url": "https://cdn.jsdelivr.net/gh/DustinWin/ruleset_geodata@sing-box-ruleset/ads.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "fcm",
-        "url": "https://cdn.jsdelivr.net/gh/senshinya/singbox_ruleset@main/rule/GoogleFCM/GoogleFCM.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "Android",
-        "url": "https://cdn.jsdelivr.net/gh/senshinya/singbox_ruleset@main/rule/Android/Android.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "telegram",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-telegram.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "instagram",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-instagram.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "Google",
-        "url": "https://cdn.jsdelivr.net/gh/senshinya/singbox_ruleset@main/rule/Google/Google.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "Apple",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-apple.srs",
-        "update_interval": "48h0m0s"
-      },
-      {
-        "type": "remote",
-        "tag": "GlobalMedia",
-        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geosite/category-entertainment.srs",
         "update_interval": "48h0m0s"
       }
     ],
     "final": "🚦 最终",
     "auto_detect_interface": true,
-    "default_http_client": "default",
-    "default_domain_resolver": "alidns-quic"
+    "default_http_client": "proxy",
+    "default_domain_resolver": "alidns-doh"
   },
   "services": [
     {
@@ -912,8 +855,14 @@
       "tag": "api",
       "listen": "192.168.100.1",
       "listen_port": 9091,
+      "access_control_allow_origin": [
+        "*"
+      ],
       "access_control_allow_private_network": true,
-      "dashboard": true
+      "dashboard": {
+        "enabled": true,
+        "http_client": "proxy"
+      }
     }
   ],
   "experimental": {
