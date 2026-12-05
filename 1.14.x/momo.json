@@ -372,6 +372,11 @@
         "action": "hijack-dns"
       },
       {
+        "action": "route-options",
+        "udp_disable_domain_unmapping": true,
+        "udp_connect": true
+      },
+      {
         "port": [
           853,
           5353
@@ -678,6 +683,9 @@
         "outbound": "📦 sing-box"
       },
       {
+        "action": "resolve"
+      },
+      {
         "rule_set": "telegram_ip",
         "outbound": "📠 电报"
       },
@@ -688,14 +696,6 @@
       {
         "rule_set": "cnip",
         "outbound": "🇨🇳 国内流量"
-      },
-      {
-        "action": "route-options",
-        "udp_disable_domain_unmapping": true,
-        "udp_connect": true
-      },
-      {
-        "action": "resolve"
       }
     ],
     "rule_set": [
